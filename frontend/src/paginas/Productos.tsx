@@ -3,8 +3,9 @@
  * ficha del producto elegido (o el formulario de uno nuevo) a la derecha.
  */
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, ScanBarcode } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Aviso } from '../componentes/ui';
 import { api } from '../lib/api';
 import { soles } from '../lib/dinero';
@@ -88,14 +89,23 @@ export default function Productos() {
       <section className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Productos</h1>
-          <button
-            type="button"
-            onClick={() => elegir('nuevo')}
-            className="flex h-11 items-center gap-2 rounded-lg bg-tinta px-4 font-semibold text-white hover:bg-[#25335a] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-          >
-            <Plus aria-hidden className="size-4" />
-            Nuevo producto
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/productos/registro"
+              className="flex h-11 items-center gap-2 rounded-lg border border-linea bg-papel px-4 font-semibold hover:border-tinta focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+            >
+              <ScanBarcode aria-hidden className="size-4" />
+              Registro rápido
+            </Link>
+            <button
+              type="button"
+              onClick={() => elegir('nuevo')}
+              className="flex h-11 items-center gap-2 rounded-lg bg-tinta px-4 font-semibold text-white hover:bg-[#25335a] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+            >
+              <Plus aria-hidden className="size-4" />
+              Nuevo producto
+            </button>
+          </div>
         </div>
 
         <label htmlFor="buscar-producto" className="sr-only">

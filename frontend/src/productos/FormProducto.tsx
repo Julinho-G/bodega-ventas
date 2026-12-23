@@ -19,6 +19,8 @@ import type { Categoria, Producto, Unidad } from '../tipos';
 type Props = {
   /** Si viene, se edita; si no, se crea uno nuevo */
   producto?: Producto;
+  /** Al crear: datos que ya se conocen (registro rápido) */
+  inicial?: { nombre?: string; codigo?: string };
   alGuardar: (producto: Producto) => void;
   alCancelar: () => void;
 };
@@ -39,6 +41,7 @@ const aTexto = (valor: string | undefined, decimales: number) =>
 
 export default function FormProducto({
   producto,
+  inicial,
   alGuardar,
   alCancelar,
 }: Props) {
@@ -49,8 +52,12 @@ export default function FormProducto({
     queryFn: () => api<Categoria[]>('/categorias'),
   });
 
-  const [nombre, setNombre] = useState(producto?.nombre ?? '');
-  const [codigo, setCodigo] = useState(producto?.codigoBarras ?? '');
+  const [nombre, setNombre] = useState(
+    producto?.nombre ?? inicial?.nombre ?? '',
+  );
+  const [codigo, setCodigo] = useState(
+    producto?.codigoBarras ?? inicial?.codigo ?? '',
+  );
   const [categoriaId, setCategoriaId] = useState(
     String(producto?.categoriaId ?? ''),
   );

@@ -93,7 +93,7 @@ En vez de registrar los productos uno por uno, puedes cargar de golpe el catálo
 
 Si lo ejecutas otra vez **no duplica nada**: salta los productos que ya existen (mismo nombre o mismo código de barras). Así puedes agregar filas al CSV y volver a cargarlo. Para cargar otro archivo: `npm run prod:importar -- D:\ruta\mi-lista.csv`.
 
-Los productos se cargan **sin código de barras**, porque cada marca y presentación tiene el suyo. La primera vez que pases uno por el lector y no lo encuentre, ve a **Productos**, ábrelo, pulsa **Editar** y escanéalo en el campo del código.
+Los productos se cargan **sin código de barras**, porque cada marca y presentación tiene el suyo. Complétalos en **Productos → Registro rápido**: escaneas (con la cámara del celular o el lector), eliges de qué producto es, pones cantidad y precios, y sigues con el próximo.
 
 **Mientras no tengan stock, no se pueden vender.** El filtro **Stock bajo** de la pantalla Productos te muestra cuáles te faltan registrar.
 

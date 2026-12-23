@@ -231,7 +231,8 @@ export class ProductosService {
     });
     if (existe && existe.id !== idActual) {
       throw new ConflictException(
-        `El código ${codigo} ya pertenece a "${existe.nombre}"`,
+        `El código ${codigo} ya pertenece a "${existe.nombre}"` +
+          (existe.activo ? '' : ', que está desactivado'),
       );
     }
   }

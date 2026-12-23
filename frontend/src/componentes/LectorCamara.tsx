@@ -35,6 +35,8 @@ type Props = {
   /** Recibe cada código leído y devuelve qué mostrarle al usuario */
   alLeer: (codigo: string) => Promise<ResultadoLectura> | ResultadoLectura;
   alCerrar: () => void;
+  /** Código atendido justo antes: se ignora mientras siga delante de la cámara */
+  yaLeido?: string;
 };
 
 const PAUSA_MS = 100;
@@ -70,7 +72,12 @@ function avisar(audio: AudioContext | null, ok: boolean) {
   tono.stop(audio.currentTime + (ok ? 0.1 : 0.3));
 }
 
-export default function LectorCamara({ titulo, alLeer, alCerrar }: Props) {
+export default function LectorCamara({
+  titulo,
+  alLeer,
+  alCerrar,
+  yaLeido = '',
+}: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const pista = useRef<MediaStreamTrack | null>(null);
@@ -83,6 +90,7 @@ export default function LectorCamara({ titulo, alLeer, alCerrar }: Props) {
 
   const procesar = useEffectEvent(async (codigo: string) => alLeer(codigo));
   const cerrar = useEffectEvent(() => alCerrar());
+  const codigoPrevio = useEffectEvent(() => yaLeido);
 
   useEffect(() => {
     const d = dialogo.current;
@@ -100,7 +108,7 @@ export default function LectorCamara({ titulo, alLeer, alCerrar }: Props) {
     const ctx = lienzo.getContext('2d', { willReadFrequently: true });
 
     let candidato = ''; // se acepta un código cuando sale igual dos veces seguidas
-    let ultimo = '';
+    let ultimo = codigoPrevio();
     let ultimaVez = 0;
 
     async function leerCuadro() {
@@ -181,6 +189,7 @@ export default function LectorCamara({ titulo, alLeer, alCerrar }: Props) {
         await v.play();
         if (!activo) return;
         setLista(true);
+        ultimaVez = Date.now();
         repetir();
       } catch (e) {
         if (activo) setError(explicarError(e));

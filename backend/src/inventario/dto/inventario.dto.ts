@@ -48,6 +48,14 @@ export class ItemIngresoDto {
   // IsPositive se documentaría como «mínimo 1»; se aclara que basta con ser mayor que 0 (ej. 0.25 kg)
   @ApiPropertyOptional({ minimum: 0, exclusiveMinimum: true })
   precioVenta?: number;
+
+  /** Asigna este código de barras al producto en el mismo ingreso (opcional) */
+  @IsOptional()
+  @Transform(recortar)
+  @Matches(/^\d{4,14}$/, {
+    message: 'El código de barras debe tener entre 4 y 14 dígitos',
+  })
+  codigoBarras?: string;
 }
 
 export class RegistrarIngresoDto {

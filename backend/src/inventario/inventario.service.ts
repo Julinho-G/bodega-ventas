@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -30,7 +31,7 @@ export class InventarioService {
   /**
    * Ingreso de mercadería (lo que trae el proveedor), en UNA transacción:
    * suma el stock de cada producto, registra un movimiento ENTRADA y, si se
-   * indica, actualiza el costo y el precio de venta.
+   * indica, actualiza el costo, el precio de venta y el código de barras.
    */
   async registrarIngreso(dto: RegistrarIngresoDto, usuarioId: number) {
     const ids = dto.items.map((i) => i.productoId);
@@ -81,6 +82,18 @@ export class InventarioService {
           );
         }
 
+        if (item.codigoBarras) {
+          const dueno = await tx.producto.findUnique({
+            where: { codigoBarras: item.codigoBarras },
+          });
+          if (dueno && dueno.id !== producto.id) {
+            throw new ConflictException(
+              `El código ${item.codigoBarras} ya pertenece a "${dueno.nombre}"` +
+                (dueno.activo ? '' : ', que está desactivado'),
+            );
+          }
+        }
+
         const cantidad = aDecimal(item.cantidad);
         const actualizado = await tx.producto.update({
           where: { id: producto.id },
@@ -88,6 +101,7 @@ export class InventarioService {
             stock: { increment: cantidad },
             precioCompra: item.precioCompra !== undefined ? compra : undefined,
             precioVenta: item.precioVenta !== undefined ? venta : undefined,
+            codigoBarras: item.codigoBarras,
           },
         });
         await tx.movimientoInventario.create({

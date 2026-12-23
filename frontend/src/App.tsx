@@ -5,6 +5,7 @@ import Cajas from './paginas/Cajas';
 import Clientes from './paginas/Clientes';
 import Ingreso from './paginas/Ingreso';
 import Productos from './paginas/Productos';
+import RegistroRapido from './paginas/RegistroRapido';
 import Reportes from './paginas/Reportes';
 import Usuarios from './paginas/Usuarios';
 import Vender from './paginas/Vender';
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/clientes" element={<Clientes />} />
         <Route path="/caja" element={<Caja />} />
         <Route path="/productos" element={<Productos />} />
+        <Route path="/productos/registro" element={<RegistroRapido />} />
         <Route path="/reportes" element={<Reportes />} />
         <Route path="/cajas" element={<Cajas />} />
         <Route path="/usuarios" element={<Usuarios />} />

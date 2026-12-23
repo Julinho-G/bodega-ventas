@@ -278,4 +278,19 @@ describe('Inventario (e2e)', () => {
 
   it('el cajero no ve el listado general de movimientos (403)', () =>
     con(tokenCajero, http().get('/api/inventario/movimientos')).expect(403));
+
+  it('un ingreso puede asignar el código de barras; si es de otro, no cambia nada', async () => {
+    const codigo = `77${Date.now()}`.slice(0, 13);
+    const ingresar = (productoId: number) =>
+      con(tokenAdmin, http().post('/api/inventario/ingresos')).send({
+        items: [{ productoId, cantidad: 1, codigoBarras: codigo }],
+      });
+    const antes = await producto(idGaseosa);
+    await ingresar(idGaseosa).expect(201);
+    expect((await producto(idGaseosa)).codigoBarras).toBe(codigo);
+    const harina = await producto(idHarina);
+    const res = await ingresar(idHarina).expect(409);
+    expect((res.body as { message: string }).message).toContain(antes.nombre);
+    expect((await producto(idHarina)).stock).toEqual(harina.stock);
+  });
 });
