@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import Marco from './componentes/Marco';
 import Caja from './paginas/Caja';
+import Cajas from './paginas/Cajas';
 import Clientes from './paginas/Clientes';
 import Ingreso from './paginas/Ingreso';
 import Productos from './paginas/Productos';
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/caja" element={<Caja />} />
         <Route path="/productos" element={<Productos />} />
         <Route path="/reportes" element={<Reportes />} />
+        <Route path="/cajas" element={<Cajas />} />
         <Route path="/usuarios" element={<Usuarios />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

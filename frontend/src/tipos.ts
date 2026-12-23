@@ -33,6 +33,17 @@ export type MovimientoCaja = {
   fecha: string;
 };
 
+/** Turno en el historial del administrador. Los montos salen del resumen del turno */
+export type TurnoHistorial = Turno & {
+  usuarioId: number;
+  usuario: { id: number; nombre: string };
+  efectivoEsperado: string;
+  totalVendido: string;
+  salidas: string;
+  /** Contado − esperado; null si la caja sigue abierta */
+  diferencia: string | null;
+};
+
 export type ResumenTurno = {
   montoInicial: string;
   ventasPorMetodo: { metodo: MetodoPago; cantidad: number; total: string }[];

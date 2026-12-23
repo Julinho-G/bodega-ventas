@@ -461,4 +461,23 @@ describe('Caja y ventas (e2e)', () => {
     await con(tokenCajero1, http().get('/api/caja/turnos')).expect(403);
     await con(tokenAdmin, http().get('/api/caja/turnos')).expect(200);
   });
+
+  it('el historial se filtra por cajero y continúa desde el último visto', async () => {
+    type T = { id: number; usuarioId: number }[];
+    const pedir = async (filtro: string) =>
+      (
+        await con(tokenAdmin, http().get(`/api/caja/turnos?${filtro}`)).expect(
+          200,
+        )
+      ).body as T;
+    const [primero] = await pedir('');
+    const suyos = await pedir(`usuarioId=${primero.usuarioId}`);
+    expect(suyos.length).toBeGreaterThan(0);
+    expect(suyos.every((t) => t.usuarioId === primero.usuarioId)).toBe(true);
+    const anteriores = await pedir(`antesDe=${primero.id}`);
+    expect(anteriores.every((t) => t.id < primero.id)).toBe(true);
+    await con(tokenAdmin, http().get('/api/caja/turnos?antesDe=abc')).expect(
+      400,
+    );
+  });
 });

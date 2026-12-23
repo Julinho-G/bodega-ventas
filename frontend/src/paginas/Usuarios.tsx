@@ -9,7 +9,7 @@ import { Aviso } from '../componentes/ui';
 import { api } from '../lib/api';
 import { NOMBRE_ROL } from '../lib/textos';
 import { useSesion } from '../sesion/useSesion';
-import type { Turno, UsuarioGestion } from '../tipos';
+import type { TurnoHistorial, UsuarioGestion } from '../tipos';
 import FormUsuario from '../usuarios/FormUsuario';
 
 export default function Usuarios() {
@@ -24,8 +24,8 @@ export default function Usuarios() {
     enabled: esAdmin,
   });
   const turnos = useQuery({
-    queryKey: ['turnos'],
-    queryFn: () => api<(Turno & { usuarioId: number })[]>('/caja/turnos'),
+    queryKey: ['turnos', 'recientes'],
+    queryFn: () => api<TurnoHistorial[]>('/caja/turnos'),
     enabled: esAdmin,
   });
 

@@ -6,6 +6,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Rol } from '../generated/prisma/client';
@@ -16,6 +17,7 @@ import { CajaService } from './caja.service';
 import {
   AbrirTurnoDto,
   CerrarTurnoDto,
+  FiltroTurnosDto,
   MovimientoCajaDto,
 } from './dto/caja.dto';
 
@@ -71,14 +73,14 @@ export class CajaController {
     return this.caja.registrarMovimiento(usuario.id, dto);
   }
 
-  /** GET /api/caja/turnos  → historial de turnos (solo ADMIN) */
+  /** GET /api/caja/turnos?usuarioId=&antesDe=  → 30 turnos, del más nuevo al más antiguo (solo ADMIN) */
   @ApiOperation({
     summary: 'Historial de turnos de todos los cajeros · solo ADMIN',
   })
   @Roles(Rol.ADMIN)
   @Get('turnos')
-  listarTurnos() {
-    return this.caja.listarTurnos();
+  listarTurnos(@Query() filtro: FiltroTurnosDto) {
+    return this.caja.listarTurnos(filtro);
   }
 
   /** GET /api/caja/turnos/:id  → detalle y cuadre de un turno */

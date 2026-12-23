@@ -1,8 +1,10 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
+  IsInt,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
   MaxLength,
   Min,
@@ -48,4 +50,19 @@ export class MovimientoCajaDto {
   @IsNotEmpty({ message: 'Escribe el motivo' })
   @MaxLength(150)
   motivo!: string;
+}
+
+/** Filtros del historial de turnos (llegan en la URL como texto) */
+export class FiltroTurnosDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  usuarioId?: number;
+
+  /** Solo turnos anteriores a este id: sirve para "ver más antiguas" */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  antesDe?: number;
 }

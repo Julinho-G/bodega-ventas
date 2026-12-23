@@ -5,12 +5,14 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import DesgloseEfectivo from '../caja/DesgloseEfectivo';
 import DineroDigital from '../caja/DineroDigital';
 import MovimientosCaja from '../caja/MovimientosCaja';
+import VentasTurno from '../caja/VentasTurno';
 import { Aviso, Boton, Campo, Etiqueta } from '../componentes/ui';
 import { api } from '../lib/api';
 import { CLAVE_CAJA, obtenerCaja, type CajaActual } from '../lib/caja';
-import { hora, NOMBRE_METODO } from '../lib/textos';
+import { hora } from '../lib/textos';
 import { leerMonto, soles } from '../lib/dinero';
 import type { CierreTurno, Turno } from '../tipos';
 
@@ -116,10 +118,6 @@ function CajaAbierta({
     cerrar.mutate(monto);
   }
 
-  const efectivo = resumen.ventasPorMetodo.find(
-    (v) => v.metodo === 'EFECTIVO',
-  )!;
-
   return (
     <div className="flex flex-col gap-6">
       <p className="flex items-center gap-2 font-semibold text-verde">
@@ -136,28 +134,7 @@ function CajaAbierta({
               {soles(resumen.efectivoEsperado)}
             </p>
           </Etiqueta>
-          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-1 text-tinta-suave">
-            <dt>Sencillo inicial</dt>
-            <dd className="tabular-nums">{soles(resumen.montoInicial)}</dd>
-            <dt>Ventas en efectivo</dt>
-            <dd className="tabular-nums">+ {soles(efectivo.total)}</dd>
-            <dt>Fiado cobrado en efectivo</dt>
-            <dd className="tabular-nums">
-              + {soles(resumen.pagosFiadoEfectivo)}
-            </dd>
-            {Number(resumen.ingresos) > 0 && (
-              <>
-                <dt>Dinero agregado</dt>
-                <dd className="tabular-nums">+ {soles(resumen.ingresos)}</dd>
-              </>
-            )}
-            {Number(resumen.salidas) > 0 && (
-              <>
-                <dt>Dinero que salió</dt>
-                <dd className="tabular-nums">− {soles(resumen.salidas)}</dd>
-              </>
-            )}
-          </dl>
+          <DesgloseEfectivo resumen={resumen} />
 
           <div className="mt-6">
             <MovimientosCaja resumen={resumen} />
@@ -194,49 +171,7 @@ function CajaAbierta({
         </div>
 
         <div className="flex flex-col gap-6 self-start">
-          <section className="rounded-xl border border-linea bg-papel p-5">
-            <h2 className="text-lg font-bold">Ventas de este turno</h2>
-            <table className="mt-3 w-full">
-              <thead className="sr-only">
-                <tr>
-                  <th>Método</th>
-                  <th>Ventas</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resumen.ventasPorMetodo.map((v) => (
-                  <tr
-                    key={v.metodo}
-                    className="border-b border-linea/60 last:border-0"
-                  >
-                    <td className="py-2">{NOMBRE_METODO[v.metodo]}</td>
-                    <td className="py-2 text-right text-tinta-suave tabular-nums">
-                      {v.cantidad} {v.cantidad === 1 ? 'venta' : 'ventas'}
-                    </td>
-                    <td className="py-2 text-right font-semibold tabular-nums">
-                      {soles(v.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-3 flex justify-between border-t-2 border-tinta pt-3 text-lg font-bold">
-              <span>Total vendido</span>
-              <span className="tabular-nums">
-                {soles(resumen.totalVendido)}
-              </span>
-            </p>
-            {resumen.ventasAnuladas > 0 && (
-              <p className="mt-1 text-sm text-tinta-suave">
-                {resumen.ventasAnuladas}{' '}
-                {resumen.ventasAnuladas === 1
-                  ? 'venta anulada'
-                  : 'ventas anuladas'}{' '}
-                (no suman)
-              </p>
-            )}
-          </section>
+          <VentasTurno resumen={resumen} />
           <div className="rounded-xl border border-linea bg-papel p-5">
             <DineroDigital resumen={resumen} />
           </div>

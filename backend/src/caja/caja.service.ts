@@ -16,12 +16,13 @@ import {
 import type { UsuarioAutenticado } from '../auth/auth.types';
 import { aDecimal } from '../common/decimal';
 import { PrismaService } from '../prisma/prisma.service';
-import { MovimientoCajaDto } from './dto/caja.dto';
+import { FiltroTurnosDto, MovimientoCajaDto } from './dto/caja.dto';
 
 /** Cliente de BD normal o el de una transacción en curso */
 type Db = PrismaService | Prisma.TransactionClient;
 
 const CERO = new Prisma.Decimal(0);
+const TURNOS_POR_PAGINA = 30;
 
 /** Dinero que se cobra pero NO entra al cajón: se compara con la app o el POS */
 const METODOS_DIGITALES = [
@@ -114,10 +115,14 @@ export class CajaService {
   }
 
   /** Historial de turnos (para el administrador) */
-  async listarTurnos(limite = 30) {
+  async listarTurnos(filtro: FiltroTurnosDto = {}) {
     const turnos = await this.prisma.turnoCaja.findMany({
-      orderBy: { apertura: 'desc' },
-      take: limite,
+      where: {
+        usuarioId: filtro.usuarioId,
+        id: filtro.antesDe ? { lt: filtro.antesDe } : undefined,
+      },
+      orderBy: { id: 'desc' },
+      take: TURNOS_POR_PAGINA,
       include: { usuario: { select: { id: true, nombre: true } } },
     });
     return Promise.all(
@@ -127,6 +132,7 @@ export class CajaService {
           ...t,
           efectivoEsperado: resumen.efectivoEsperado,
           totalVendido: resumen.totalVendido,
+          salidas: resumen.salidas,
           diferencia: t.montoContado
             ? t.montoContado.minus(resumen.efectivoEsperado)
             : null,

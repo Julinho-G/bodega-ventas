@@ -15,7 +15,7 @@ export default function Marco() {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-linea bg-papel">
-        {/* Nombre y "Salir" arriba; las secciones en su propia fila (las 7 del
+        {/* Nombre y "Salir" arriba; las secciones en su propia fila (las 8 del
             administrador no caben al lado). En el celular se desplazan con el dedo. */}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:gap-x-6">
           <p className="cifra text-xl sm:text-2xl">{NOMBRE_BODEGA}</p>
@@ -31,6 +31,7 @@ export default function Marco() {
               <>
                 <Enlace a="/productos">Productos</Enlace>
                 <Enlace a="/reportes">Reportes</Enlace>
+                <Enlace a="/cajas">Cajas</Enlace>
                 <Enlace a="/usuarios">Usuarios</Enlace>
               </>
             )}
