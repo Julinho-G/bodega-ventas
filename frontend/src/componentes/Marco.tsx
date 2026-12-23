@@ -2,9 +2,7 @@
 import { LogOut } from 'lucide-react';
 import { Navigate, NavLink, Outlet } from 'react-router';
 import { useSesion } from '../sesion/useSesion';
-import { NOMBRE_BODEGA } from '../lib/textos';
-
-const NOMBRE_ROL = { ADMIN: 'Administrador', CAJERO: 'Cajero' } as const;
+import { NOMBRE_BODEGA, NOMBRE_ROL } from '../lib/textos';
 
 export default function Marco() {
   const { usuario, estado, salir } = useSesion();
@@ -17,13 +15,13 @@ export default function Marco() {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-linea bg-papel">
-        {/* Menos de 1024 px: nombre y "Salir" arriba, las secciones en una segunda fila.
-            De 1024 a 1279 px todo va en una fila y se oculta el nombre del usuario para que quepa. */}
+        {/* Nombre y "Salir" arriba; las secciones en su propia fila (las 7 del
+            administrador no caben al lado). En el celular se desplazan con el dedo. */}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:gap-x-6">
           <p className="cifra text-xl sm:text-2xl">{NOMBRE_BODEGA}</p>
           <nav
             aria-label="Secciones"
-            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 lg:order-none lg:w-auto"
+            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1"
           >
             <Enlace a="/">Vender</Enlace>
             <Enlace a="/ventas">Ventas</Enlace>
@@ -33,11 +31,12 @@ export default function Marco() {
               <>
                 <Enlace a="/productos">Productos</Enlace>
                 <Enlace a="/reportes">Reportes</Enlace>
+                <Enlace a="/usuarios">Usuarios</Enlace>
               </>
             )}
           </nav>
           <div className="ml-auto flex items-center gap-4">
-            <div className="hidden text-right leading-tight sm:block lg:hidden xl:block">
+            <div className="hidden text-right leading-tight sm:block">
               <p className="font-semibold">{usuario.nombre}</p>
               <p className="text-sm text-tinta-suave">
                 {NOMBRE_ROL[usuario.rol]}

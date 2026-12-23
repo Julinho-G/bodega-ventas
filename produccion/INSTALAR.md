@@ -171,12 +171,14 @@ Tus ventas se conservan. Si hay migraciones nuevas, la API las aplica sola al ar
 
 ## 8. Usarlo desde un celular y escanear con la cámara
 
+**Antes, crea un usuario para cada persona** en **Usuarios → Nuevo usuario**, con el rol **Cajero**. Así cada una tiene su propia caja y no ve los reportes ni cambia precios. Cuando alguien ya no trabaje en la tienda, desactívalo ahí mismo (después de que cierre su caja).
+
 El celular y la laptop deben estar en el **mismo WiFi**, con el sistema prendido.
 
 1. En la laptop, haz doble clic en `produccion\celular.cmd`. Muestra la dirección, por ejemplo `https://192.168.1.35:8443`.
 2. En el celular, escribe esa dirección en Chrome (o Safari), **con https**.
 3. La primera vez dirá que **la conexión no es privada**. Es normal: el certificado lo creó tu propia laptop. Pulsa **Configuración avanzada → Continuar** (en iPhone: **Mostrar detalles → Visitar este sitio web**).
-4. Ingresa con tu usuario y pulsa el botón del código de barras. Cuando pida permiso para la cámara, elige **Permitir**.
+4. Ingresa con el usuario de esa persona y pulsa el botón del código de barras. Cuando pida permiso para la cámara, elige **Permitir**.
 
 | Para… | Dónde |
 |---|---|

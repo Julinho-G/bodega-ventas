@@ -9,6 +9,9 @@ export type Usuario = {
   rol: Rol;
 };
 
+/** Usuario tal como lo ve el administrador en la pantalla Usuarios */
+export type UsuarioGestion = Usuario & { activo: boolean; creadoEn: string };
+
 export type MetodoPago = 'EFECTIVO' | 'YAPE' | 'PLIN' | 'TARJETA' | 'FIADO';
 
 export type Turno = {

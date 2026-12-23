@@ -41,3 +41,5 @@ export const diaMes = (fecha: string) =>
     month: '2-digit',
     timeZone: 'America/Lima',
   });
+
+export const NOMBRE_ROL = { ADMIN: 'Administrador', CAJERO: 'Cajero' } as const;

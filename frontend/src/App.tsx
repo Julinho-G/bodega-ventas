@@ -5,6 +5,7 @@ import Clientes from './paginas/Clientes';
 import Ingreso from './paginas/Ingreso';
 import Productos from './paginas/Productos';
 import Reportes from './paginas/Reportes';
+import Usuarios from './paginas/Usuarios';
 import Vender from './paginas/Vender';
 import Ventas from './paginas/Ventas';
 
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/caja" element={<Caja />} />
         <Route path="/productos" element={<Productos />} />
         <Route path="/reportes" element={<Reportes />} />
+        <Route path="/usuarios" element={<Usuarios />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
