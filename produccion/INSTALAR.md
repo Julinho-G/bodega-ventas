@@ -72,6 +72,31 @@ Debe decir `[inicializar] Usuario "admin" creado` y `6 categorías creadas`.
 
 La base empieza **vacía**: sin los productos de ejemplo de desarrollo. Registra tus productos en **Productos → Nuevo producto**.
 
+### Cargar un catálogo de productos (opcional)
+
+En vez de registrar los productos uno por uno, puedes cargar de golpe el catálogo de una **bodega rural** que viene en `produccion/catalogo-bodega-rural.csv`: 177 productos en 11 categorías (abarrotes, granos a granel, bebidas, lácteos, limpieza, cuidado personal, verduras...).
+
+> ⚠️ **Los precios son de referencia** (aproximados). Revísalos y ajústalos a lo que tú pagas y cobras: puedes abrir el archivo en Excel y cambiarlos antes de cargarlo, o después en **Productos → Editar**.
+
+1. **Revisa el archivo en Excel** (opcional). Puedes cambiar precios, borrar filas de lo que no vendes o agregar productos. En la columna `stock_inicial` pon lo que tienes en el anaquel; si la dejas en 0, lo registras después con **Llegó mercadería**. Guarda como **CSV**.
+2. Con el sistema prendido, haz **una copia de seguridad** y **prueba** la carga sin cambiar nada:
+   ```powershell
+   cd D:\bodega-ventas
+   npm run prod:respaldar
+   npm run prod:importar -- --probar
+   ```
+   Te pide la contraseña de `admin`. Dice cuántos productos se crearán y si el archivo tiene algún error (con el número de fila).
+3. **Cárgalo de verdad:**
+   ```powershell
+   npm run prod:importar
+   ```
+
+Si lo ejecutas otra vez **no duplica nada**: salta los productos que ya existen (mismo nombre o mismo código de barras). Así puedes agregar filas al CSV y volver a cargarlo. Para cargar otro archivo: `npm run prod:importar -- D:\ruta\mi-lista.csv`.
+
+Los productos se cargan **sin código de barras**, porque cada marca y presentación tiene el suyo. La primera vez que pases uno por el lector y no lo encuentre, ve a **Productos**, ábrelo, pulsa **Editar** y escanéalo en el campo del código.
+
+**Mientras no tengan stock, no se pueden vender.** El filtro **Stock bajo** de la pantalla Productos te muestra cuáles te faltan registrar.
+
 ## 5. Prender y apagar el sistema
 
 El sistema **no se prende solo** al encender la laptop. Lo prendes cuando vas a atender:
@@ -128,7 +153,7 @@ Antes de restaurar, el script guarda el estado actual como `antes-de-restaurar-.
 
 ## 7. Actualizar el sistema
 
-Cuando mejores el código y sus pruebas pasen (`npm run test:e2e` y `npm run test:web`):
+Cuando mejores el código y sus pruebas pasen (`npm run test:e2e` y `npm run test:web`), haz doble clic en `produccion\actualizar.cmd`. Hace una copia de seguridad y luego actualiza (necesita internet). Es lo mismo que:
 
 ```powershell
 cd D:\bodega-ventas\produccion
@@ -138,13 +163,26 @@ docker compose up -d --build
 
 Tus ventas se conservan. Si hay migraciones nuevas, la API las aplica sola al arrancar.
 
-## 8. Usarlo desde un celular o tablet de la tienda
+## 8. Usarlo desde un celular y escanear con la cámara
 
-Si están conectados al **mismo WiFi** que la laptop:
+El celular y la laptop deben estar en el **mismo WiFi**, con el sistema prendido.
 
-1. En la laptop, ejecuta `ipconfig` y anota la "Dirección IPv4" (por ejemplo `192.168.1.35`).
-2. En el celular, abre `http://192.168.1.35:8080`.
-3. Si Windows pregunta por el firewall la primera vez, permite el acceso en **redes privadas**.
+1. En la laptop, haz doble clic en `produccion\celular.cmd`. Muestra la dirección, por ejemplo `https://192.168.1.35:8443`.
+2. En el celular, escribe esa dirección en Chrome (o Safari), **con https**.
+3. La primera vez dirá que **la conexión no es privada**. Es normal: el certificado lo creó tu propia laptop. Pulsa **Configuración avanzada → Continuar** (en iPhone: **Mostrar detalles → Visitar este sitio web**).
+4. Ingresa con tu usuario y pulsa el botón del código de barras. Cuando pida permiso para la cámara, elige **Permitir**.
+
+| Para… | Dónde |
+|---|---|
+| **Vender** | En **Vender**, botón junto al buscador. La cámara queda abierta y agrega cada producto. Para sumar otro igual, retíralo un momento y vuelve a mostrarlo, o escribe `6*` antes de escanear. |
+| **Registrar el código de un producto** | **Productos** → elige el producto → **Editar** → botón junto a "Código de barras" → **Guardar**. |
+
+La venta se arma y se cobra **en el celular**: no aparece en la pantalla de la laptop, pero las dos usan los mismos productos, stock y caja (si entras con el mismo usuario).
+
+**Si la página no abre en el celular:**
+- Comprueba que los dos estén en el mismo WiFi (no uses los datos móviles ni una red de "invitados").
+- Si Windows pregunta por el firewall, permite el acceso en **redes privadas**. El WiFi de la tienda debe estar como **red privada**: Configuración → Red e Internet → Wi‑Fi → propiedades de la red.
+- La dirección puede cambiar otro día: vuelve a abrir `celular.cmd`.
 
 ## Comandos útiles (desde `produccion/`)
 

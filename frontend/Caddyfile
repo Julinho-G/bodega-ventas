@@ -1,7 +1,21 @@
 # Servidor web de PRODUCCIÓN (Caddy), dentro del contenedor "web".
 # - /api/...  → se pasa a la API (contenedor "api", puerto 3000)
 # - lo demás  → las pantallas compiladas por Vite (carpeta /srv)
-:80 {
+#
+# Atiende en dos puertos con las mismas pantallas:
+#   80   http,  la laptop       (se publica en PUERTO, 8080)
+#   443  https, los celulares   (se publica en PUERTO_CELULAR, 8443)
+# El celular necesita https porque el navegador solo presta la cámara en páginas seguras.
+{
+	auto_https disable_redirects
+	# Al entrar por la IP de la laptop el celular no dice a qué nombre va: se usa este certificado
+	default_sni bodega.local
+	servers {
+		protocols h1 h2
+	}
+}
+
+(sistema) {
 	encode zstd gzip
 
 	handle /api/* {
@@ -21,4 +35,25 @@
 	# así una actualización del sistema se ve con solo recargar
 	@noAssets not path /assets/*
 	header @noAssets Cache-Control "no-cache"
+}
+
+http:// {
+	import sistema
+}
+
+bodega.local:443 {
+	# Certificado propio, creado en esta laptop y sin internet. Dura un año para que el
+	# celular no vuelva a mostrar la advertencia cada día (se guarda en el volumen "certificados")
+	tls {
+		issuer internal {
+			lifetime 365d
+			sign_with_root
+		}
+	}
+	import sistema
+}
+
+# La misma página al entrar por la IP de la laptop (https://192.168.x.x:8443)
+https:// {
+	import sistema
 }

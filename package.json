@@ -21,6 +21,7 @@
     "prod:detener": "docker compose -f produccion/docker-compose.yml stop",
     "prod:estado": "docker compose -f produccion/docker-compose.yml ps",
     "prod:logs": "docker compose -f produccion/docker-compose.yml logs -f api",
-    "prod:respaldar": "docker compose -f produccion/docker-compose.yml exec respaldos sh /respaldar.sh ahora"
+    "prod:respaldar": "docker compose -f produccion/docker-compose.yml exec respaldos sh /respaldar.sh ahora",
+    "prod:importar": "node produccion/importar-productos.mjs"
   }
 }

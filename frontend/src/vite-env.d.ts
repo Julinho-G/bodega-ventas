@@ -4,4 +4,5 @@
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   readonly VITE_NOMBRE_BODEGA?: string;
+  readonly VITE_PUERTO_CELULAR?: string;
 }

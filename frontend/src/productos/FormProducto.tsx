@@ -5,6 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import BotonCamara from '../componentes/BotonCamara';
 import { Aviso, Boton, Campo } from '../componentes/ui';
 import { api } from '../lib/api';
 import {
@@ -161,14 +162,27 @@ export default function FormProducto({
         placeholder="Ej.: Atún Florida 170 g"
         autoFocus={!editando}
       />
-      <Campo
-        etiqueta="Código de barras (opcional)"
-        id="p-codigo"
-        value={codigo}
-        onChange={(e) => setCodigo(e.target.value)}
-        inputMode="numeric"
-        ayuda="Escanéalo con el lector. Déjalo vacío para productos a granel o sin código."
-      />
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <Campo
+            etiqueta="Código de barras (opcional)"
+            id="p-codigo"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            inputMode="numeric"
+            ayuda="Escanéalo con el lector o la cámara. Déjalo vacío para productos a granel o sin código."
+          />
+        </div>
+        <BotonCamara
+          titulo="Escanear código"
+          alLeer={(leido) => {
+            setCodigo(leido);
+            setError(null);
+            return { ok: true, mensaje: `Código ${leido}`, cerrar: true };
+          }}
+          className="mt-6.5 size-12"
+        />
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="p-categoria" className="text-sm font-semibold">

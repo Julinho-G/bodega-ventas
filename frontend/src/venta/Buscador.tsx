@@ -1,11 +1,13 @@
 /**
  * Buscador de productos para la caja.
  *  - Lector de código de barras: escribe el código muy rápido y presiona Enter solo.
+ *  - Cámara del celular: el botón de al lado abre el lector y agrega cada producto que lee.
  *  - Por nombre: muestra sugerencias mientras se escribe (flechas + Enter para elegir).
  *  - Multiplicador: "6*7750243001234" agrega 6 unidades de una vez.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState, type KeyboardEvent, type RefObject } from 'react';
+import BotonCamara from '../componentes/BotonCamara';
 import { api, ErrorApi } from '../lib/api';
 import { leerCantidad, soles } from '../lib/dinero';
 import { NOMBRE_UNIDAD } from '../lib/textos';
@@ -55,28 +57,61 @@ export default function Buscador({ campoRef, alElegir }: Props) {
   /**
    * Agrega el producto con la cantidad indicada antes del "*".
    * limpiar=false cuando el campo ya se vació (lectura de código de barras).
+   * Devuelve el problema encontrado, o null si se agregó.
    */
   function elegir(producto: Producto, cantTexto = cantidad, limpiar = true) {
-    if (sinStock(producto)) {
-      setError(`"${producto.nombre}" no tiene stock`);
-      return;
-    }
+    const rechazar = (motivo: string) => {
+      setError(motivo);
+      return motivo;
+    };
+    if (sinStock(producto))
+      return rechazar(`"${producto.nombre}" no tiene stock`);
     let cant: number | null = null;
     if (cantTexto !== null) {
       cant = leerCantidad(cantTexto, producto.unidad);
       if (cant === null) {
-        setError(
+        return rechazar(
           producto.unidad === 'UND'
             ? `"${producto.nombre}" se vende por unidad: usa un número entero`
             : 'Cantidad no válida: usa hasta 3 decimales, por ejemplo 0.25',
         );
-        return;
       }
     }
     alElegir(producto, cant);
     if (limpiar) setTexto('');
     setMarcado(0);
     setError(null);
+    return null;
+  }
+
+  /** Busca un código de barras (del lector USB, de la cámara o escrito) y lo agrega */
+  async function agregarPorCodigo(codigo: string, cantTexto: string | null) {
+    try {
+      const producto = await api<Producto>(`/productos/codigo/${codigo}`);
+      return { producto, problema: elegir(producto, cantTexto, false) };
+    } catch (err) {
+      const problema =
+        err instanceof ErrorApi && err.status === 404
+          ? `No hay ningún producto con el código ${codigo}`
+          : err instanceof Error
+            ? err.message
+            : 'No se pudo buscar el código';
+      setError(problema);
+      return { producto: null, problema };
+    }
+  }
+
+  async function alLeerConCamara(codigo: string) {
+    const { producto, problema } = await agregarPorCodigo(codigo, cantidad);
+    if (problema !== null || !producto)
+      return { ok: false, mensaje: problema ?? 'No se pudo agregar' };
+    setTexto(''); // el "6*" ya se usó: el siguiente producto entra de a 1
+    return {
+      ok: true,
+      mensaje: `Agregado: ${cantidad ? `${cantidad} × ` : ''}${producto.nombre}, ${soles(producto.precioVenta)}`,
+      // A granel falta escribir el peso: se vuelve a la venta
+      cerrar: producto.unidad !== 'UND' && cantidad === null,
+    };
   }
 
   async function alPresionar(e: KeyboardEvent<HTMLInputElement>) {
@@ -99,20 +134,8 @@ export default function Buscador({ campoRef, alElegir }: Props) {
     if (/^\d{4,}$/.test(busqueda)) {
       // Se vacía el campo YA: el lector puede estar escribiendo el siguiente código
       const codigo = busqueda;
-      const cantTexto = cantidad;
       setTexto('');
-      try {
-        const producto = await api<Producto>(`/productos/codigo/${codigo}`);
-        elegir(producto, cantTexto, false);
-      } catch (err) {
-        setError(
-          err instanceof ErrorApi && err.status === 404
-            ? `No hay ningún producto con el código ${codigo}`
-            : err instanceof Error
-              ? err.message
-              : 'No se pudo buscar el código',
-        );
-      }
+      await agregarPorCodigo(codigo, cantidad);
       return;
     }
     // Texto: se elige la sugerencia marcada (si ya llegaron las sugerencias)
@@ -126,25 +149,32 @@ export default function Buscador({ campoRef, alElegir }: Props) {
       <label htmlFor="buscar" className="text-sm font-semibold">
         Escanea el código o escribe el nombre del producto
       </label>
-      <input
-        ref={campoRef}
-        id="buscar"
-        value={texto}
-        onChange={(e) => {
-          setTexto(e.target.value);
-          setMarcado(0);
-          setError(null);
-        }}
-        onKeyDown={alPresionar}
-        autoComplete="off"
-        autoFocus
-        role="combobox"
-        aria-expanded={abierto}
-        aria-controls="sugerencias"
-        aria-activedescendant={abierto ? `sugerencia-${marcado}` : undefined}
-        placeholder="Ej.: arroz, 7750243001234 o 6*galleta"
-        className="mt-1.5 h-14 w-full rounded-lg border-2 border-tinta bg-papel px-4 text-xl placeholder:text-base placeholder:text-tinta-suave/60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-      />
+      <div className="mt-1.5 flex gap-2">
+        <input
+          ref={campoRef}
+          id="buscar"
+          value={texto}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setMarcado(0);
+            setError(null);
+          }}
+          onKeyDown={alPresionar}
+          autoComplete="off"
+          autoFocus
+          role="combobox"
+          aria-expanded={abierto}
+          aria-controls="sugerencias"
+          aria-activedescendant={abierto ? `sugerencia-${marcado}` : undefined}
+          placeholder="Ej.: arroz, 7750243001234 o 6*galleta"
+          className="h-14 w-full min-w-0 rounded-lg border-2 border-tinta bg-papel px-4 text-xl placeholder:text-base placeholder:text-tinta-suave/60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+        />
+        <BotonCamara
+          titulo="Escanear productos"
+          alLeer={alLeerConCamara}
+          className="size-14"
+        />
+      </div>
       {sinResultados && !error && (
         <p className="mt-2 text-tinta-suave">
           No hay productos que coincidan con “{busqueda}”.

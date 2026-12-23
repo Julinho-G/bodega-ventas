@@ -56,9 +56,15 @@ services:
       context: ../frontend
       args:
         NOMBRE_BODEGA: ${NOMBRE_BODEGA:-BODEGA D' CONSTANTINA}
+        PUERTO_CELULAR: ${PUERTO_CELULAR:-8443}
     restart: "no"
     ports:
       - "${PUERTO:-8080}:80"
+      # https para los celulares: sin https el navegador no deja usar la cámara
+      - "${PUERTO_CELULAR:-8443}:443"
+    volumes:
+      # El certificado https se conserva al actualizar el sistema
+      - certificados:/data
     depends_on:
       - api
 
@@ -84,3 +90,4 @@ services:
 
 volumes:
   datos:
+  certificados:
