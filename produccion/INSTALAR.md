@@ -110,6 +110,12 @@ El sistema **no se prende solo** al encender la laptop. Lo prendes cuando vas a 
 
 Al apagar, tus ventas y productos **quedan guardados**.
 
+### Con un ícono en el escritorio (recomendado)
+
+Haz doble clic **una sola vez** en `produccion\crear-icono.cmd`. Crea en el escritorio el ícono **BODEGA D' CONSTANTINA**: con doble clic enciende Docker y el sistema, y abre la app en su propia ventana, sin ventanas negras. Si ya está encendido, abre la app al instante.
+
+Si antes instalaste la página como aplicación desde Edge (paso 4), quita ese ícono: ese solo abre la página y no enciende el sistema. Cerrar la app no apaga el sistema; para eso usa `detener.cmd`.
+
 ### Que Docker Desktop no se abra al prender la laptop
 
 **Docker Desktop → ⚙ Settings → General →** desmarca **"Start Docker Desktop when you sign in to your computer"** y pulsa **Apply**. Ya no hace falta, porque `iniciar.cmd` lo abre cuando lo necesitas.
