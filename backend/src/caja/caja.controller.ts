@@ -13,7 +13,11 @@ import type { UsuarioAutenticado } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UsuarioActual } from '../auth/decorators/usuario-actual.decorator';
 import { CajaService } from './caja.service';
-import { AbrirTurnoDto, CerrarTurnoDto } from './dto/caja.dto';
+import {
+  AbrirTurnoDto,
+  CerrarTurnoDto,
+  MovimientoCajaDto,
+} from './dto/caja.dto';
 
 @ApiTags('Caja')
 @ApiBearerAuth()
@@ -52,6 +56,19 @@ export class CajaController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
     return this.caja.cerrar(usuario.id, dto.montoContado);
+  }
+
+  /** POST /api/caja/movimientos  { tipo, monto, motivo } → dinero que entra o sale del cajón */
+  @ApiOperation({
+    summary:
+      'Registrar un ingreso o una salida de efectivo del cajón (no es una venta)',
+  })
+  @Post('movimientos')
+  registrarMovimiento(
+    @Body() dto: MovimientoCajaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.caja.registrarMovimiento(usuario.id, dto);
   }
 
   /** GET /api/caja/turnos  → historial de turnos (solo ADMIN) */

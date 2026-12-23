@@ -87,6 +87,9 @@ test('fiado de principio a fin', async ({ page }) => {
     ).toBeVisible();
     await panel.getByRole('button', { name: 'Todo' }).click();
     await expect(page.locator('#pago')).toHaveValue('3.60');
+    // El resto lo paga con Yape: baja la deuda, pero no entra al cajón
+    await panel.getByText('Yape', { exact: true }).click();
+    await expect(panel.getByText(/^No entra al cajón/)).toBeVisible();
     await panel.getByRole('button', { name: 'Registrar pago' }).click();
     await expect(
       panel.getByText(`Pago de S/ 3.60 registrado. ${nombre} ya no debe nada.`),
@@ -94,18 +97,21 @@ test('fiado de principio a fin', async ({ page }) => {
     await expect(panel.getByText('No tiene deuda.')).toBeVisible();
     const filas = panel.locator('tbody tr');
     await expect(filas).toHaveCount(3);
-    await expect(filas.first()).toContainText('Pago a cuenta');
+    await expect(filas.first()).toContainText('Pago a cuenta, Yape');
     await expect(filas.first()).toContainText('S/ 0.00');
     await expect(filas.last()).toContainText('Fiado');
   });
 
-  await test.step('los cobros entran al efectivo de Mi caja', async () => {
+  await test.step('solo el cobro en efectivo entra al cajón; el Yape va aparte', async () => {
     await page.click('nav >> text=Mi caja');
     await expect(page.locator('main dl').first()).toContainText(
-      'Cobros de fiado+ S/ 8.60',
+      'Fiado cobrado en efectivo+ S/ 5.00',
     );
-    // 50 de sencillo + 8.60 cobrados
-    await expect(page.locator('main .cifra').first()).toHaveText('S/ 58.60');
+    // 50 de sencillo + 5.00 cobrados en efectivo
+    await expect(page.locator('main .cifra').first()).toHaveText('S/ 55.00');
+    await expect(
+      page.getByText('Ventas S/ 0.00 + fiado cobrado S/ 3.60'),
+    ).toBeVisible();
   });
 });
 

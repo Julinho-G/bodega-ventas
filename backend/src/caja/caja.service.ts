@@ -11,15 +11,24 @@ import {
   MetodoPago,
   Prisma,
   Rol,
+  TipoMovimientoCaja,
 } from '../generated/prisma/client';
 import type { UsuarioAutenticado } from '../auth/auth.types';
 import { aDecimal } from '../common/decimal';
 import { PrismaService } from '../prisma/prisma.service';
+import { MovimientoCajaDto } from './dto/caja.dto';
 
 /** Cliente de BD normal o el de una transacción en curso */
 type Db = PrismaService | Prisma.TransactionClient;
 
 const CERO = new Prisma.Decimal(0);
+
+/** Dinero que se cobra pero NO entra al cajón: se compara con la app o el POS */
+const METODOS_DIGITALES = [
+  MetodoPago.YAPE,
+  MetodoPago.PLIN,
+  MetodoPago.TARJETA,
+];
 
 @Injectable()
 export class CajaService {
@@ -53,25 +62,55 @@ export class CajaService {
    * diferencia > 0 → sobra dinero;  diferencia < 0 → falta dinero.
    */
   async cerrar(usuarioId: number, montoContado: number) {
-    const turno = await this.obtenerTurnoAbierto(usuarioId);
-    const resumen = await this.resumen(turno.id);
     const contado = aDecimal(montoContado);
 
-    const cerrado = await this.prisma.turnoCaja.update({
-      where: { id: turno.id },
-      data: {
-        estado: EstadoTurno.CERRADO,
-        cierre: new Date(),
-        montoContado: contado,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const turno = await this.bloquearTurnoAbierto(usuarioId, tx);
+      const resumen = await this.resumen(turno.id, tx);
+      const cerrado = await tx.turnoCaja.update({
+        where: { id: turno.id },
+        data: {
+          estado: EstadoTurno.CERRADO,
+          cierre: new Date(),
+          montoContado: contado,
+        },
+      });
 
-    return {
-      turno: cerrado,
-      resumen,
-      montoContado: contado,
-      diferencia: contado.minus(resumen.efectivoEsperado),
-    };
+      return {
+        turno: cerrado,
+        resumen,
+        montoContado: contado,
+        diferencia: contado.minus(resumen.efectivoEsperado),
+      };
+    });
+  }
+
+  /**
+   * Dinero que entra o sale del cajón sin ser una venta: pagarle al proveedor,
+   * traer más sencillo... No se borra: un error se corrige con el movimiento contrario.
+   */
+  async registrarMovimiento(usuarioId: number, dto: MovimientoCajaDto) {
+    const monto = aDecimal(dto.monto);
+
+    return this.prisma.$transaction(async (tx) => {
+      const turno = await this.bloquearTurnoAbierto(usuarioId, tx);
+      if (dto.tipo === TipoMovimientoCaja.SALIDA) {
+        const { efectivoEsperado } = await this.resumen(turno.id, tx);
+        if (monto.gt(efectivoEsperado)) {
+          throw new BadRequestException(
+            `En el cajón solo debe haber S/ ${efectivoEsperado.toFixed(2)}: no puede salir más`,
+          );
+        }
+      }
+      return tx.movimientoCaja.create({
+        data: {
+          turnoCajaId: turno.id,
+          tipo: dto.tipo,
+          monto,
+          motivo: dto.motivo,
+        },
+      });
+    });
   }
 
   /** Historial de turnos (para el administrador) */
@@ -128,25 +167,41 @@ export class CajaService {
   }
 
   /**
-   * Cuadre del turno (solo ventas PAGADAS; las anuladas no cuentan):
-   *   efectivo esperado = monto inicial + ventas en EFECTIVO + pagos de fiado recibidos
-   * Yape, Plin y tarjeta se reportan aparte porque ese dinero no está en el cajón.
+   * Bloquea el turno abierto hasta que termine la transacción (SELECT ... FOR UPDATE):
+   * un movimiento y el cierre, desde dos equipos a la vez, no se pisan.
    */
-  async resumen(turnoId: number) {
-    const turno = await this.prisma.turnoCaja.findUniqueOrThrow({
+  private async bloquearTurnoAbierto(
+    usuarioId: number,
+    tx: Prisma.TransactionClient,
+  ) {
+    await tx.$queryRaw`SELECT id FROM turnos_caja
+      WHERE usuario_id = ${usuarioId} AND estado = 'ABIERTO' FOR UPDATE`;
+    return this.obtenerTurnoAbierto(usuarioId, tx);
+  }
+
+  /**
+   * Cuadre del turno (solo ventas PAGADAS; las anuladas no cuentan):
+   *   efectivo esperado = monto inicial + ventas en EFECTIVO + fiados cobrados en EFECTIVO
+   *                       + ingresos − salidas del cajón
+   * Yape, Plin y tarjeta se reportan aparte (digital) porque ese dinero no está en el cajón.
+   */
+  async resumen(turnoId: number, db: Db = this.prisma) {
+    const turno = await db.turnoCaja.findUniqueOrThrow({
       where: { id: turnoId },
+      include: { movimientos: { orderBy: { id: 'asc' } } },
     });
 
-    const porMetodo = await this.prisma.venta.groupBy({
+    const porMetodo = await db.venta.groupBy({
       by: ['metodoPago'],
       where: { turnoCajaId: turnoId, estado: EstadoVenta.PAGADA },
       _sum: { total: true },
       _count: { _all: true },
     });
-    const anuladas = await this.prisma.venta.count({
+    const anuladas = await db.venta.count({
       where: { turnoCajaId: turnoId, estado: EstadoVenta.ANULADA },
     });
-    const pagos = await this.prisma.pagoFiado.aggregate({
+    const pagos = await db.pagoFiado.groupBy({
+      by: ['metodoPago'],
       where: { turnoCajaId: turnoId },
       _sum: { monto: true },
     });
@@ -161,24 +216,51 @@ export class CajaService {
       };
     });
 
-    const totalDe = (m: MetodoPago) =>
+    const sumar = (montos: Prisma.Decimal[]) =>
+      montos.reduce((acc, m) => acc.plus(m), CERO);
+    const vendidoCon = (m: MetodoPago) =>
       ventasPorMetodo.find((v) => v.metodo === m)!.total;
-    const totalVendido = ventasPorMetodo.reduce(
-      (acc, v) => acc.plus(v.total),
-      CERO,
-    );
-    const pagosFiado = pagos._sum.monto ?? CERO;
+    const fiadoCobradoCon = (m: MetodoPago) =>
+      pagos.find((p) => p.metodoPago === m)?._sum.monto ?? CERO;
+    const movido = (tipo: TipoMovimientoCaja) =>
+      sumar(
+        turno.movimientos.filter((m) => m.tipo === tipo).map((m) => m.monto),
+      );
+
+    const pagosFiadoEfectivo = fiadoCobradoCon(MetodoPago.EFECTIVO);
+    const ingresos = movido(TipoMovimientoCaja.INGRESO);
+    const salidas = movido(TipoMovimientoCaja.SALIDA);
 
     return {
       montoInicial: turno.montoInicial,
       ventasPorMetodo,
       cantidadVentas: ventasPorMetodo.reduce((acc, v) => acc + v.cantidad, 0),
       ventasAnuladas: anuladas,
-      totalVendido,
-      pagosFiadoRecibidos: pagosFiado,
+      totalVendido: sumar(ventasPorMetodo.map((v) => v.total)),
+      pagosFiadoRecibidos: sumar(pagos.map((p) => p._sum.monto ?? CERO)),
+      pagosFiadoEfectivo,
+      ingresos,
+      salidas,
+      movimientos: turno.movimientos.map(
+        ({ id, tipo, monto, motivo, fecha }) => ({
+          id,
+          tipo,
+          monto,
+          motivo,
+          fecha,
+        }),
+      ),
+      digital: METODOS_DIGITALES.map((metodo) => ({
+        metodo,
+        ventas: vendidoCon(metodo),
+        fiado: fiadoCobradoCon(metodo),
+        total: vendidoCon(metodo).plus(fiadoCobradoCon(metodo)),
+      })),
       efectivoEsperado: turno.montoInicial
-        .plus(totalDe(MetodoPago.EFECTIVO))
-        .plus(pagosFiado),
+        .plus(vendidoCon(MetodoPago.EFECTIVO))
+        .plus(pagosFiadoEfectivo)
+        .plus(ingresos)
+        .minus(salidas),
     };
   }
 }

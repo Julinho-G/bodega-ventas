@@ -23,13 +23,35 @@ export type Turno = {
   estado: 'ABIERTO' | 'CERRADO';
 };
 
+export type TipoMovimientoCaja = 'INGRESO' | 'SALIDA';
+
+export type MovimientoCaja = {
+  id: number;
+  tipo: TipoMovimientoCaja;
+  monto: string;
+  motivo: string;
+  fecha: string;
+};
+
 export type ResumenTurno = {
   montoInicial: string;
   ventasPorMetodo: { metodo: MetodoPago; cantidad: number; total: string }[];
   cantidadVentas: number;
   ventasAnuladas: number;
   totalVendido: string;
+  /** Fiados cobrados con cualquier medio */
   pagosFiadoRecibidos: string;
+  /** Solo los cobrados en efectivo: los que entraron al cajón */
+  pagosFiadoEfectivo: string;
+  ingresos: string;
+  salidas: string;
+  movimientos: MovimientoCaja[];
+  digital: {
+    metodo: MetodoPago;
+    ventas: string;
+    fiado: string;
+    total: string;
+  }[];
   efectivoEsperado: string;
 };
 
@@ -137,6 +159,8 @@ export type EstadoCuenta = {
     fecha: string;
     ventaId: number | null;
     detalle: string;
+    /** Con qué pagó (null en los fiados) */
+    metodoPago: MetodoPago | null;
     cargo: string;
     abono: string;
     saldo: string;

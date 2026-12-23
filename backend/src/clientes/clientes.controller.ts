@@ -78,7 +78,7 @@ export class ClientesController {
     return this.clientes.actualizar(id, dto, usuario);
   }
 
-  /** POST /api/clientes/:id/pagos  { monto }  (requiere caja abierta) */
+  /** POST /api/clientes/:id/pagos  { monto, metodoPago? }  (requiere caja abierta) */
   @ApiOperation({
     summary: 'Cobrar un pago de la deuda (requiere caja abierta)',
   })

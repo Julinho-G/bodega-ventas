@@ -7,8 +7,8 @@ import { useState, type FormEvent } from 'react';
 import { Aviso, Boton, Etiqueta } from '../componentes/ui';
 import { api } from '../lib/api';
 import { leerMonto, soles } from '../lib/dinero';
-import { diaMes, hora } from '../lib/textos';
-import type { Cliente, EstadoCuenta } from '../tipos';
+import { diaMes, hora, NOMBRE_METODO } from '../lib/textos';
+import type { Cliente, EstadoCuenta, MetodoPago } from '../tipos';
 import FormCliente from './FormCliente';
 
 /** El backend escribe las unidades en mayúsculas ("2 UND Leche"): se muestran como en el resto */
@@ -18,6 +18,9 @@ const legible = (detalle: string) =>
     .replace(/ KG /g, ' kg ')
     .replace(/ LT /g, ' L ');
 
+/** Un fiado se paga con dinero: con cualquier medio menos otro fiado */
+const METODOS: MetodoPago[] = ['EFECTIVO', 'YAPE', 'PLIN', 'TARJETA'];
+
 export default function PanelCliente({ id }: { id: number }) {
   const queryClient = useQueryClient();
   const cuenta = useQuery({
@@ -26,6 +29,7 @@ export default function PanelCliente({ id }: { id: number }) {
   });
   const [editando, setEditando] = useState(false);
   const [monto, setMonto] = useState('');
+  const [metodo, setMetodo] = useState<MetodoPago>('EFECTIVO');
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +39,7 @@ export default function PanelCliente({ id }: { id: number }) {
         `/clientes/${id}/pagos`,
         {
           metodo: 'POST',
-          cuerpo: { monto: valor },
+          cuerpo: { monto: valor, metodoPago: metodo },
         },
       ),
     onSuccess: async (r, valor) => {
@@ -45,6 +49,7 @@ export default function PanelCliente({ id }: { id: number }) {
       queryClient.invalidateQueries({ queryKey: ['caja'] });
       await queryClient.invalidateQueries({ queryKey: ['clientes'] });
       setMonto('');
+      setMetodo('EFECTIVO');
       setMensaje(
         Number(r.deudaRestante) === 0
           ? `Pago de ${soles(valor)} registrado. ${r.cliente.nombre} ya no debe nada.`
@@ -164,8 +169,35 @@ export default function PanelCliente({ id }: { id: number }) {
               Todo
             </button>
           </div>
+          <fieldset>
+            <legend className="text-sm font-semibold">¿Con qué paga?</legend>
+            <div className="mt-1.5 grid grid-cols-4 gap-2">
+              {METODOS.map((m) => (
+                <label
+                  key={m}
+                  className={`flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta ${
+                    metodo === m
+                      ? 'border-tinta bg-tinta text-white'
+                      : 'border-linea hover:border-tinta'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="metodo-pago-fiado"
+                    value={m}
+                    checked={metodo === m}
+                    onChange={() => setMetodo(m)}
+                    className="sr-only"
+                  />
+                  {NOMBRE_METODO[m]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <p className="text-sm text-tinta-suave">
-            El pago entra en efectivo al cajón de tu caja abierta.
+            {metodo === 'EFECTIVO'
+              ? 'El dinero entra al cajón de tu caja abierta.'
+              : 'No entra al cajón. Comprueba que el pago haya llegado antes de registrarlo.'}
           </p>
           {error && <Aviso>{error}</Aviso>}
           <Boton type="submit" disabled={cobrar.isPending}>
@@ -205,7 +237,7 @@ export default function PanelCliente({ id }: { id: number }) {
                       <span className="font-semibold">
                         {m.tipo === 'FIADO'
                           ? `Fiado, venta N.º ${m.ventaId}`
-                          : 'Pago a cuenta'}
+                          : `Pago a cuenta${m.metodoPago ? `, ${NOMBRE_METODO[m.metodoPago]}` : ''}`}
                       </span>
                       {m.tipo === 'FIADO' && (
                         <span className="block text-tinta-suave">

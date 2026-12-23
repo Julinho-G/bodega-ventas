@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -10,6 +11,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { MetodoPago } from '../../generated/prisma/client';
 
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -100,4 +102,11 @@ export class RegistrarPagoDto {
   )
   @Min(0.01, { message: 'El monto debe ser mayor que 0' })
   monto!: number;
+
+  /** Con qué paga (EFECTIVO si no se envía). Solo el efectivo entra al cajón */
+  @IsOptional()
+  @IsIn(['EFECTIVO', 'YAPE', 'PLIN', 'TARJETA'], {
+    message: 'El pago debe ser en EFECTIVO, YAPE, PLIN o TARJETA',
+  })
+  metodoPago?: MetodoPago;
 }

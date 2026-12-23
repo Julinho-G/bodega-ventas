@@ -5,6 +5,8 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import DineroDigital from '../caja/DineroDigital';
+import MovimientosCaja from '../caja/MovimientosCaja';
 import { Aviso, Boton, Campo, Etiqueta } from '../componentes/ui';
 import { api } from '../lib/api';
 import { CLAVE_CAJA, obtenerCaja, type CajaActual } from '../lib/caja';
@@ -139,17 +141,33 @@ function CajaAbierta({
             <dd className="tabular-nums">{soles(resumen.montoInicial)}</dd>
             <dt>Ventas en efectivo</dt>
             <dd className="tabular-nums">+ {soles(efectivo.total)}</dd>
-            <dt>Cobros de fiado</dt>
+            <dt>Fiado cobrado en efectivo</dt>
             <dd className="tabular-nums">
-              + {soles(resumen.pagosFiadoRecibidos)}
+              + {soles(resumen.pagosFiadoEfectivo)}
             </dd>
+            {Number(resumen.ingresos) > 0 && (
+              <>
+                <dt>Dinero agregado</dt>
+                <dd className="tabular-nums">+ {soles(resumen.ingresos)}</dd>
+              </>
+            )}
+            {Number(resumen.salidas) > 0 && (
+              <>
+                <dt>Dinero que salió</dt>
+                <dd className="tabular-nums">− {soles(resumen.salidas)}</dd>
+              </>
+            )}
           </dl>
+
+          <div className="mt-6">
+            <MovimientosCaja resumen={resumen} />
+          </div>
 
           <section className="mt-8">
             <h2 className="text-lg font-bold">Cerrar caja</h2>
             <p className="mt-1 text-tinta-suave">
-              Cuenta todo el efectivo del cajón, incluido el sencillo, y escribe
-              el total.
+              Cuenta solo el efectivo del cajón, incluido el sencillo, y escribe
+              el total. No sumes Yape, Plin ni tarjeta.
             </p>
             <form
               onSubmit={enviar}
@@ -175,47 +193,54 @@ function CajaAbierta({
           </section>
         </div>
 
-        <section className="self-start rounded-xl border border-linea bg-papel p-5">
-          <h2 className="text-lg font-bold">Ventas de este turno</h2>
-          <table className="mt-3 w-full">
-            <thead className="sr-only">
-              <tr>
-                <th>Método</th>
-                <th>Ventas</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resumen.ventasPorMetodo.map((v) => (
-                <tr
-                  key={v.metodo}
-                  className="border-b border-linea/60 last:border-0"
-                >
-                  <td className="py-2">{NOMBRE_METODO[v.metodo]}</td>
-                  <td className="py-2 text-right text-tinta-suave tabular-nums">
-                    {v.cantidad} {v.cantidad === 1 ? 'venta' : 'ventas'}
-                  </td>
-                  <td className="py-2 text-right font-semibold tabular-nums">
-                    {soles(v.total)}
-                  </td>
+        <div className="flex flex-col gap-6 self-start">
+          <section className="rounded-xl border border-linea bg-papel p-5">
+            <h2 className="text-lg font-bold">Ventas de este turno</h2>
+            <table className="mt-3 w-full">
+              <thead className="sr-only">
+                <tr>
+                  <th>Método</th>
+                  <th>Ventas</th>
+                  <th>Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-3 flex justify-between border-t-2 border-tinta pt-3 text-lg font-bold">
-            <span>Total vendido</span>
-            <span className="tabular-nums">{soles(resumen.totalVendido)}</span>
-          </p>
-          {resumen.ventasAnuladas > 0 && (
-            <p className="mt-1 text-sm text-tinta-suave">
-              {resumen.ventasAnuladas}{' '}
-              {resumen.ventasAnuladas === 1
-                ? 'venta anulada'
-                : 'ventas anuladas'}{' '}
-              (no suman)
+              </thead>
+              <tbody>
+                {resumen.ventasPorMetodo.map((v) => (
+                  <tr
+                    key={v.metodo}
+                    className="border-b border-linea/60 last:border-0"
+                  >
+                    <td className="py-2">{NOMBRE_METODO[v.metodo]}</td>
+                    <td className="py-2 text-right text-tinta-suave tabular-nums">
+                      {v.cantidad} {v.cantidad === 1 ? 'venta' : 'ventas'}
+                    </td>
+                    <td className="py-2 text-right font-semibold tabular-nums">
+                      {soles(v.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 flex justify-between border-t-2 border-tinta pt-3 text-lg font-bold">
+              <span>Total vendido</span>
+              <span className="tabular-nums">
+                {soles(resumen.totalVendido)}
+              </span>
             </p>
-          )}
-        </section>
+            {resumen.ventasAnuladas > 0 && (
+              <p className="mt-1 text-sm text-tinta-suave">
+                {resumen.ventasAnuladas}{' '}
+                {resumen.ventasAnuladas === 1
+                  ? 'venta anulada'
+                  : 'ventas anuladas'}{' '}
+                (no suman)
+              </p>
+            )}
+          </section>
+          <div className="rounded-xl border border-linea bg-papel p-5">
+            <DineroDigital resumen={resumen} />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -254,6 +279,9 @@ function ResultadoCierre({
         </dl>
         <div className="mt-4">
           <Aviso tipo={diferencia === 0 ? 'ok' : 'error'}>{texto}</Aviso>
+        </div>
+        <div className="mt-5 border-t border-linea pt-4">
+          <DineroDigital resumen={cierre.resumen} />
         </div>
         <Boton onClick={alContinuar} className="mt-5 w-full">
           Entendido

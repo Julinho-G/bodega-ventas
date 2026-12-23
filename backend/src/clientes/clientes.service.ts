@@ -121,6 +121,7 @@ export class ClientesService {
               `${d.cantidad.toString()} ${d.producto.unidad} ${d.producto.nombre}`,
           )
           .join(', '),
+        metodoPago: null as MetodoPago | null,
         cargo: v.total,
         abono: CERO,
       })),
@@ -129,6 +130,7 @@ export class ClientesService {
         fecha: p.fecha,
         ventaId: null as number | null,
         detalle: 'Pago a cuenta',
+        metodoPago: p.metodoPago,
         cargo: CERO,
         abono: p.monto,
       })),
@@ -185,8 +187,9 @@ export class ClientesService {
   }
 
   /**
-   * El cliente paga (todo o parte) de lo que debe. El dinero entra al cajón,
-   * por eso exige la caja abierta y suma al efectivo esperado del turno.
+   * El cliente paga (todo o parte) de lo que debe. Exige la caja abierta porque el
+   * cobro es parte del turno: en efectivo suma a lo que debe haber en el cajón;
+   * con Yape, Plin o tarjeta se reporta aparte.
    */
   async registrarPago(
     id: number,
@@ -210,7 +213,12 @@ export class ClientesService {
       }
 
       const pago = await tx.pagoFiado.create({
-        data: { clienteId: id, turnoCajaId: turno.id, monto },
+        data: {
+          clienteId: id,
+          turnoCajaId: turno.id,
+          monto,
+          metodoPago: dto.metodoPago ?? MetodoPago.EFECTIVO,
+        },
       });
       const deudaRestante = deuda.minus(monto);
       return {

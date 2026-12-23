@@ -299,4 +299,38 @@ describe('Clientes y fiado (e2e)', () => {
       .expect(200);
     expect(Number((res.body as Cliente).creditoDisponible)).toBe(47.5);
   });
+
+  // ---------------- Pago sin efectivo ----------------
+
+  it('un pago con Yape baja la deuda, pero no entra al cajón', async () => {
+    type R = {
+      resumen: {
+        efectivoEsperado: string;
+        pagosFiadoRecibidos: string;
+        pagosFiadoEfectivo: string;
+        digital: { metodo: string; fiado: string; total: string }[];
+      };
+    };
+    const antes = await con(tokenCajero, http().get('/api/caja/actual'));
+    await con(tokenCajero, http().post(`/api/clientes/${idRosa}/pagos`))
+      .send({ monto: 1.5, metodoPago: 'YAPE' })
+      .expect(201);
+    expect(await deudaDe(idRosa)).toBe(1);
+
+    const despues = await con(tokenCajero, http().get('/api/caja/actual'));
+    const resumen = (despues.body as R).resumen;
+    expect(resumen.efectivoEsperado).toBe(
+      (antes.body as R).resumen.efectivoEsperado,
+    );
+    expect(Number(resumen.pagosFiadoRecibidos)).toBe(9);
+    expect(Number(resumen.pagosFiadoEfectivo)).toBe(7.5);
+    expect(
+      Number(resumen.digital.find((d) => d.metodo === 'YAPE')!.fiado),
+    ).toBe(1.5);
+  });
+
+  it('un fiado no se paga con otro fiado (400)', () =>
+    con(tokenCajero, http().post(`/api/clientes/${idRosa}/pagos`))
+      .send({ monto: 1, metodoPago: 'FIADO' })
+      .expect(400));
 });

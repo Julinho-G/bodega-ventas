@@ -128,6 +128,9 @@ describe('Caja y ventas (e2e)', () => {
     });
     await prisma.venta.deleteMany({ where: { id: { in: idsVentas } } }); // detalle en cascada
     await prisma.pagoFiado.deleteMany({ where: { clienteId: idCliente } });
+    await prisma.movimientoCaja.deleteMany({
+      where: { turnoCaja: { usuarioId: { in: idsUsuarios } } },
+    });
     await prisma.turnoCaja.deleteMany({
       where: { usuarioId: { in: idsUsuarios } },
     });
@@ -360,6 +363,57 @@ describe('Caja y ventas (e2e)', () => {
     ).toBe(2.5);
   });
 
+  it('ingresos y salidas de dinero mueven el efectivo esperado', async () => {
+    const mover = (cuerpo: object) =>
+      con(tokenCajero1, http().post('/api/caja/movimientos')).send(cuerpo);
+    const ver = async () => {
+      const r = await con(tokenCajero1, http().get('/api/caja/actual'));
+      return (
+        r.body as {
+          resumen: Resumen & { movimientos: { motivo: string }[] };
+        }
+      ).resumen;
+    };
+    const antes = Number((await ver()).efectivoEsperado);
+
+    await mover({ tipo: 'INGRESO', monto: 20, motivo: 'Sencillo' }).expect(201);
+    await mover({
+      tipo: 'SALIDA',
+      monto: 35.5,
+      motivo: '  Proveedor de pan ',
+    }).expect(201);
+    const resumen = await ver();
+    expect(Number(resumen.efectivoEsperado)).toBeCloseTo(antes - 15.5, 2);
+    expect(resumen.movimientos.map((m) => m.motivo)).toEqual([
+      'Sencillo',
+      'Proveedor de pan',
+    ]);
+
+    // Ni más de lo que hay, ni sin motivo, ni en cero
+    await mover({ tipo: 'SALIDA', monto: 99999, motivo: 'x' }).expect(400);
+    await mover({ tipo: 'SALIDA', monto: 1, motivo: '   ' }).expect(400);
+    await mover({ tipo: 'SALIDA', monto: 0, motivo: 'x' }).expect(400);
+    expect((await ver()).efectivoEsperado).toBe(resumen.efectivoEsperado);
+  });
+
+  it('dos salidas a la vez no pueden sacar más de lo que hay', async () => {
+    const r = await con(tokenCajero1, http().get('/api/caja/actual'));
+    const hay = Number(
+      (r.body as { resumen: Resumen }).resumen.efectivoEsperado,
+    );
+    const casiTodo = Math.round((hay - 1) * 100) / 100;
+    const salida = () =>
+      con(tokenCajero1, http().post('/api/caja/movimientos')).send({
+        tipo: 'SALIDA',
+        monto: casiTodo,
+        motivo: 'Carrera',
+      });
+    const codigos = (await Promise.all([salida(), salida()])).map(
+      (x) => x.status,
+    );
+    expect(codigos.sort()).toEqual([201, 400]);
+  });
+
   it('cierra la caja y calcula la diferencia (falta S/ 1.00)', async () => {
     const actual = await con(tokenCajero1, http().get('/api/caja/actual'));
     const esperado = Number(
@@ -377,6 +431,11 @@ describe('Caja y ventas (e2e)', () => {
     );
     expect(res.body).toEqual({ turno: null, resumen: null });
   });
+
+  it('con la caja cerrada no se registran movimientos (400)', () =>
+    con(tokenCajero1, http().post('/api/caja/movimientos'))
+      .send({ tipo: 'INGRESO', monto: 5, motivo: 'tarde' })
+      .expect(400));
 
   it('con la caja cerrada no se vende, y el cajero ya no puede anular esa venta', async () => {
     await con(tokenCajero1, http().post('/api/ventas'))
